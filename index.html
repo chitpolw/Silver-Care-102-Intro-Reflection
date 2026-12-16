@@ -81,7 +81,6 @@
 </div>
 
 <script>
-  // *** นำ Web App URL มาวางตรงนี้ ***
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGx411MMWrNZNxcwxnd-IPEt6Az133msbh5_d50afegz5s8OFnyZCd6mlWacdQ64br/exec';
 
   const msgInput = document.getElementById('msgInput');
@@ -107,7 +106,7 @@
     try {
       await fetch(SCRIPT_URL, {
         method: 'POST',
-        mode: 'no-cors', // เลี่ยงปัญหา CORS ของ Apps Script
+        mode: 'no-cors',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'submit', text: text })
       });

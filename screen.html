@@ -15,7 +15,7 @@
 
     /* ตกแต่งก้อนเมฆพื้นหลัง */
     .cloud {
-      position: absolute; background: rgba(255, 255, 255, 0.5);
+      position: absolute; background: rgba(255, 255, 255, 0.55);
       border-radius: 50px; pointer-events: none; z-index: 1;
     }
     .cloud::after, .cloud::before {
@@ -25,9 +25,13 @@
     .c1::before { width: 90px; height: 90px; top: -45px; left: 30px; }
     .c1::after { width: 70px; height: 70px; top: -30px; left: 100px; }
 
-    .c2 { width: 260px; height: 75px; top: 35%; left: -260px; animation: drift 60s linear infinite 15s; }
+    .c2 { width: 260px; height: 75px; top: 38%; left: -260px; animation: drift 60s linear infinite 15s; }
     .c2::before { width: 110px; height: 110px; top: -55px; left: 40px; }
     .c2::after { width: 85px; height: 85px; top: -35px; left: 130px; }
+
+    .c3 { width: 180px; height: 50px; top: 68%; left: -180px; animation: drift 52s linear infinite 8s; }
+    .c3::before { width: 80px; height: 80px; top: -40px; left: 25px; }
+    .c3::after { width: 65px; height: 65px; top: -25px; left: 90px; }
 
     @keyframes drift {
       from { transform: translateX(0); }
@@ -37,9 +41,9 @@
     /* พื้นที่แสดง Bubble */
     #skyContainer {
       position: relative; width: 100%; height: 100%;
-      padding: 25px 35px 90px 35px;
+      padding: 65px 35px 90px 35px;
       display: flex; flex-wrap: wrap;
-      align-content: flex-start; /* เรียงจากบนสุดลงมา */
+      align-content: flex-start;
       justify-content: center;
       gap: 18px;
       z-index: 10;
@@ -63,11 +67,10 @@
       line-height: 1.4;
       text-align: center;
       cursor: pointer;
-      animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, bobbing 4s ease-in-out infinite;
+      animation: floatUp 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, bobbing 4s ease-in-out infinite;
       transition: transform 0.2s, box-shadow 0.2s;
     }
 
-    /* หางของ Thought Bubble */
     .bubble::before {
       content: ''; position: absolute; bottom: -10px; left: 28px;
       width: 14px; height: 14px; background: rgba(255, 255, 255, 0.92);
@@ -85,19 +88,16 @@
       background: #ffffff;
     }
 
-    /* แอนิเมชันตอนลอยขึ้นมาจากด้านล่าง */
     @keyframes floatUp {
       0% { opacity: 0; transform: translateY(80vh) scale(0.5); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* แอนิเมชันลอยดุ๊กดิ๊กเบาๆ บนฟ้า */
     @keyframes bobbing {
       0%, 100% { margin-top: 0px; }
       50% { margin-top: -6px; }
     }
 
-    /* แอนิเมชันตอนกด Burst */
     .burst {
       animation: popBurst 0.35s ease-out forwards !important;
       pointer-events: none;
@@ -119,6 +119,14 @@
       box-shadow: 0 4px 15px rgba(0,0,0,0.15);
       transition: all 0.2s; display: flex; align-items: center; gap: 6px;
     }
+    .btn-music {
+      background: #fef08a; color: #854d0e; border: 2px solid #fde047;
+    }
+    .btn-music.playing {
+      background: #22c55e; color: white; border-color: #16a34a;
+    }
+    .btn-music:hover { transform: translateY(-2px); }
+
     .btn-recall {
       background: #ffffff; color: #0284c7;
     }
@@ -130,12 +138,12 @@
     .btn-clear:hover { background: #dc2626; transform: translateY(-2px); }
     .btn-clear:disabled { background: #94a3b8; cursor: not-allowed; }
 
-    /* หัวข้อด้านบนจางๆ */
     .header-prompt {
-      position: fixed; top: 12px; left: 25px;
-      background: rgba(255,255,255,0.65); padding: 6px 16px;
-      border-radius: 20px; font-size: 0.9rem; color: #0369a1;
+      position: fixed; top: 15px; left: 25px;
+      background: rgba(255,255,255,0.75); padding: 8px 18px;
+      border-radius: 20px; font-size: 0.95rem; font-weight: 500; color: #0369a1;
       z-index: 20; backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
   </style>
 </head>
@@ -143,26 +151,306 @@
 
   <div class="cloud c1"></div>
   <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
 
   <div class="header-prompt">💭 "เมื่อต้องดูแลผู้โดยสารสูงอายุ... ความรู้สึกหรือภาพแรกที่แวบเข้ามาคืออะไร?"</div>
 
   <div id="skyContainer"></div>
 
   <div class="controls">
+    <button id="musicBtn" class="ctrl-btn btn-music" onclick="toggleAudio()">🎵 Start Music & SFX</button>
     <button class="ctrl-btn btn-recall" onclick="recallBubbles()">🔄 Recall Bubbles</button>
     <button id="clearBtn" class="ctrl-btn btn-clear" onclick="clearAllSession()">💥 Clear & Archive</button>
   </div>
 
 <script>
-  // *** นำ Web App URL มาวางตรงนี้ ***
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGx411MMWrNZNxcwxnd-IPEt6Az133msbh5_d50afegz5s8OFnyZCd6mlWacdQ64br/exec';
 
   const skyContainer = document.getElementById('skyContainer');
-  let renderedIds = new Set(); // เก็บ ID ที่แสดงไปแล้ว
-  let poppedIds = new Set();   // เก็บ ID ที่วิทยากรกดแตกไปแล้ว (เผื่อกด Recall)
-  let allMessages = [];        // เก็บข้อมูลทั้งหมดในรอบปัจจุบัน
+  let renderedIds = new Set();
+  let poppedIds = new Set();
+  let allMessages = [];
 
-  // ดึงข้อมูลจาก Google Sheets ทุกๆ 3 วินาที
+  // ==========================================
+  // 🎵 WEB AUDIO API: 8-BIT DREAMY FLUTE & SFX
+  // ==========================================
+  let audioCtx = null;
+  let isMusicPlaying = false;
+  let bgmTimer = null;
+  let currentStep = 0;
+  let delayNode = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      // สร้างเอฟเฟกต์ Echo/Delay ให้เสียงขลุ่ยฟุ้ง ๆ ลอย ๆ เหมือนอยู่ในความฝัน
+      delayNode = audioCtx.createDelay();
+      delayNode.delayTime.value = 0.35; // หน่วง 350ms
+      const feedback = audioCtx.createGain();
+      feedback.gain.value = 0.38; // เสียงสะท้อนจางลงเรื่อยๆ
+      const delayFilter = audioCtx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 1800;
+
+      delayNode.connect(delayFilter);
+      delayFilter.connect(feedback);
+      feedback.connect(delayNode);
+      delayNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function toggleAudio() {
+    initAudio();
+    const btn = document.getElementById('musicBtn');
+    if (isMusicPlaying) {
+      isMusicPlaying = false;
+      clearTimeout(bgmTimer);
+      btn.textContent = '🔇 Music: OFF';
+      btn.classList.remove('playing');
+    } else {
+      isMusicPlaying = true;
+      btn.textContent = '🎵 Music: ON';
+      btn.classList.add('playing');
+      playNextNote();
+    }
+  }
+
+  // ตารางความถี่โน้ตดนตรี (Hz)
+  const N = {
+    'R': 0, // Rest (หยุด)
+    'C3': 130.81, 'D3': 146.83, 'E3': 164.81, 'F3': 174.61, 'G3': 196.00, 'A3': 220.00, 'B3': 246.94,
+    'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'Bb4': 466.16, 'B4': 493.88,
+    'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77, 'C6': 1046.50
+  };
+
+  // แต่งเพลง 8-Bit Dreamy Warp Flute ความยาว 64 ห้อง (1 ห้อง = 4 จังหวะ = 256 steps)
+  // โครงสร้าง: [โน้ตขลุ่ยหลัก, โน้ตเบส/ฮาร์โมนีคลอเบาๆ]
+  function build64BarSong() {
+    const song = [];
+    const addBar = (melody4, bassNote) => {
+      for (let i = 0; i < 4; i++) {
+        song.push({ m: melody4[i], b: i === 0 ? bassNote : 'R' });
+      }
+    };
+
+    // --- PART A: เปิดฉากเป่าขลุ่ยเรียกลม (ห้อง 1 - 16) ---
+    // Motif สไตล์ Mario 3 Warp Whistle (D4 - F4 - B4 - A4 - G4...)
+    addBar(['D4', 'F4', 'B4', 'B4'], 'G3');
+    addBar(['A4', 'G4', 'E4', 'E4'], 'C3');
+    addBar(['D4', 'F4', 'B4', 'C5'], 'G3');
+    addBar(['D5', 'R',  'B4', 'R' ], 'D3');
+
+    addBar(['C5', 'B4', 'A4', 'G4'], 'A3');
+    addBar(['E4', 'G4', 'A4', 'A4'], 'D3');
+    addBar(['G4', 'R',  'R',  'R' ], 'G3');
+    addBar(['R',  'D4', 'E4', 'G4'], 'G3');
+
+    addBar(['A4', 'B4', 'D5', 'D5'], 'E3');
+    addBar(['C5', 'B4', 'A4', 'G4'], 'C3');
+    addBar(['A4', 'G4', 'E4', 'D4'], 'A3');
+    addBar(['E4', 'R',  'R',  'R' ], 'D3');
+
+    addBar(['D4', 'F4', 'B4', 'A4'], 'G3');
+    addBar(['G4', 'E4', 'D4', 'E4'], 'C3');
+    addBar(['G4', 'R',  'R',  'R' ], 'G3');
+    addBar(['R',  'R',  'R',  'R' ], 'G3');
+
+    // --- PART B: ล่องลอยเหนือหมู่เมฆ (ห้อง 17 - 32) ---
+    addBar(['B4', 'D5', 'G5', 'G5'], 'G3');
+    addBar(['F5', 'E5', 'D5', 'C5'], 'C3');
+    addBar(['B4', 'C5', 'D5', 'E5'], 'E3');
+    addBar(['D5', 'R',  'R',  'R' ], 'B3');
+
+    addBar(['C5', 'E5', 'A5', 'A5'], 'A3');
+    addBar(['G5', 'F5', 'E5', 'D5'], 'D3');
+    addBar(['C5', 'B4', 'A4', 'B4'], 'F3');
+    addBar(['G4', 'R',  'R',  'R' ], 'G3');
+
+    addBar(['E4', 'G4', 'C5', 'C5'], 'C3');
+    addBar(['B4', 'A4', 'G4', 'E4'], 'A3');
+    addBar(['D4', 'F4', 'A4', 'C5'], 'F3');
+    addBar(['B4', 'R',  'G4', 'R' ], 'G3');
+
+    addBar(['A4', 'C5', 'E5', 'D5'], 'A3');
+    addBar(['C5', 'B4', 'A4', 'G4'], 'D3');
+    addBar(['G4', 'R',  'R',  'R' ], 'G3');
+    addBar(['R',  'R',  'R',  'R' ], 'G3');
+
+    // --- PART C: ลมหมุน Warp Zone ชวนฝัน (ห้อง 33 - 48) ---
+    addBar(['D5', 'B4', 'G4', 'B4'], 'G3');
+    addBar(['E5', 'C5', 'G4', 'C5'], 'C3');
+    addBar(['F5', 'D5', 'A4', 'D5'], 'D3');
+    addBar(['G5', 'R',  'D5', 'R' ], 'G3');
+
+    addBar(['E5', 'C5', 'A4', 'C5'], 'A3');
+    addBar(['D5', 'B4', 'G4', 'B4'], 'E3');
+    addBar(['C5', 'A4', 'F4', 'A4'], 'F3');
+    addBar(['B4', 'R',  'R',  'R' ], 'G3');
+
+    addBar(['G4', 'A4', 'B4', 'D5'], 'E3');
+    addBar(['C5', 'B4', 'A4', 'G4'], 'C3');
+    addBar(['F4', 'G4', 'A4', 'C5'], 'F3');
+    addBar(['B4', 'R',  'D5', 'R' ], 'G3');
+
+    addBar(['E5', 'D5', 'C5', 'B4'], 'C3');
+    addBar(['A4', 'G4', 'F4', 'E4'], 'D3');
+    addBar(['D4', 'R',  'R',  'R' ], 'G3');
+    addBar(['R',  'R',  'R',  'R' ], 'G3');
+
+    // --- PART D: ส่งท้ายอย่างสงบและวนลูป (ห้อง 49 - 64) ---
+    addBar(['D4', 'F4', 'B4', 'B4'], 'G3');
+    addBar(['A4', 'G4', 'E4', 'E4'], 'C3');
+    addBar(['D4', 'F4', 'B4', 'C5'], 'G3');
+    addBar(['D5', 'R',  'G5', 'R' ], 'B3');
+
+    addBar(['E5', 'D5', 'C5', 'B4'], 'C3');
+    addBar(['A4', 'B4', 'C5', 'A4'], 'A3');
+    addBar(['B4', 'G4', 'E4', 'D4'], 'E3');
+    addBar(['E4', 'R',  'R',  'R' ], 'C3');
+
+    addBar(['D4', 'G4', 'B4', 'D5'], 'G3');
+    addBar(['C5', 'A4', 'F4', 'A4'], 'D3');
+    addBar(['G4', 'E4', 'C4', 'E4'], 'C3');
+    addBar(['D4', 'R',  'R',  'R' ], 'G3');
+
+    addBar(['B4', 'A4', 'G4', 'E4'], 'E3');
+    addBar(['D4', 'E4', 'G4', 'A4'], 'C3');
+    addBar(['G4', 'R',  'R',  'R' ], 'G3');
+    addBar(['R',  'R',  'R',  'R' ], 'G3');
+
+    return song;
+  }
+
+  const songData = build64BarSong();
+  const STEP_DURATION = 0.42; // จังหวะช้าๆ เนิบๆ ลอยๆ (ประมาณ 72 BPM)
+
+  function playFluteNote(freq, duration) {
+    if (!freq || !audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // เสียงหลัก (Triangle wave ให้โทน 8-bit ขลุ่ยละมุนๆ)
+    const osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    // ใส่ Vibrato (ลูกคอขลุ่ยสั่นพลิ้วเบาๆ)
+    const vibrato = audioCtx.createOscillator();
+    const vibratoGain = audioCtx.createGain();
+    vibrato.frequency.value = 5.5; // สั่น 5.5 รอบ/วินาที
+    vibratoGain.gain.value = 4.5;  // ความลึกของการสั่น
+    vibrato.connect(vibratoGain);
+    vibratoGain.connect(osc.frequency);
+    vibrato.start(now);
+    vibrato.stop(now + duration + 0.2);
+
+    // Envelope (ค่อยๆ ดังขึ้นและจางลงแบบฟุ้งๆ)
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.setValueAtTime(0.001, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.09, now + 0.08);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.25);
+
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    if (delayNode) gainNode.connect(delayNode); // ส่งเข้า Echo ให้ฟุ้งลอย
+
+    osc.start(now);
+    osc.stop(now + duration + 0.3);
+  }
+
+  function playBassPad(freq, duration) {
+    if (!freq || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine'; // เสียงทุ้มนุ่มๆ รองพื้น
+    osc.frequency.setValueAtTime(freq, now);
+
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.setValueAtTime(0.001, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.05, now + 0.2);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.1);
+  }
+
+  function playNextNote() {
+    if (!isMusicPlaying) return;
+
+    const step = songData[currentStep];
+    if (step.m !== 'R') {
+      playFluteNote(N[step.m], STEP_DURATION * 1.4);
+    }
+    if (step.b !== 'R') {
+      playBassPad(N[step.b], STEP_DURATION * 3.8);
+    }
+
+    currentStep = (currentStep + 1) % songData.length;
+    bgmTimer = setTimeout(playNextNote, STEP_DURATION * 1000);
+  }
+
+  // 🫧 เอฟเฟกต์เสียงฟองสบู่ลอยขึ้น (Soap Bubble Float)
+  function playBubbleFloatSFX() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+
+    // สร้างเสียงฟองอากาศ 2 ลูกติดกัน (bloop-bloop)
+    [0, 0.12].forEach((offset, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+
+      const startFreq = idx === 0 ? 320 : 440;
+      const endFreq = idx === 0 ? 580 : 760;
+
+      osc.frequency.setValueAtTime(startFreq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + 0.14);
+
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.08, now + offset + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (delayNode) gain.connect(delayNode);
+
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.16);
+    });
+  }
+
+  // 💥 เอฟเฟกต์เสียงฟองสบู่แตก (Bubble Pop)
+  function playBubblePopSFX() {
+    if (!audioCtx) initAudio();
+    if (audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+
+    // เสียงป๊อปใสๆ ดีดความถี่ขึ้นอย่างรวดเร็ว
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(1150, now + 0.065);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  // ==========================================
+  // ☁️ ระบบจัดการ BUBBLE และ GOOGLE SHEETS
+  // ==========================================
   async function fetchMessages() {
     try {
       const response = await fetch(`${SCRIPT_URL}?action=get`);
@@ -178,11 +466,16 @@
   }
 
   function renderNewBubbles() {
-    allMessages.forEach(msg => {
-      // ถ้ายังไม่เคยสร้าง และไม่ได้อยู่ในลิสต์ที่ถูกกดแตกไปแล้ว
+    let hasNew = false;
+    allMessages.forEach((msg, index) => {
       if (!renderedIds.has(msg.id) && !poppedIds.has(msg.id)) {
-        createBubbleElement(msg);
+        // หน่วงเวลาให้ลอยขึ้นทีละลูกสวยๆ ไม่แย่งกัน
+        setTimeout(() => {
+          createBubbleElement(msg);
+          playBubbleFloatSFX();
+        }, index * 250);
         renderedIds.add(msg.id);
+        hasNew = true;
       }
     });
   }
@@ -193,13 +486,12 @@
     div.id = `bubble-${msg.id}`;
     div.textContent = msg.text;
     
-    // สุ่มระยะเยื้องซ้ายขวาและจังหวะลอยนิดหน่อยให้ดูเป็นธรรมชาติไม่แข็งทื่อ
     const randomRotate = (Math.random() * 4 - 2).toFixed(1);
     const randomDelay = (Math.random() * 2).toFixed(1);
     div.style.transform = `rotate(${randomRotate}deg)`;
     div.style.animationDelay = `0s, ${randomDelay}s`;
 
-    // คลิก 1 ครั้งเพื่อให้ Burst and gone
+    // คลิก 1 ครั้งเพื่อให้ Burst and gone + เล่นเสียง Pop
     div.onclick = () => {
       popBubble(msg.id, div);
     };
@@ -208,6 +500,7 @@
   }
 
   function popBubble(id, element) {
+    playBubblePopSFX();
     poppedIds.add(id);
     renderedIds.delete(id);
     element.classList.add('burst');
@@ -216,14 +509,12 @@
     }, 350);
   }
 
-  // ปุ่มเรียก Bubbles ที่กดแตกไปทั้งหมดกลับมา
   function recallBubbles() {
     if (poppedIds.size === 0) return;
     poppedIds.clear();
     renderNewBubbles();
   }
 
-  // ปุ่มจบกิจกรรม: Burst ทั้งหมด + ย้ายข้อมูลไป Archive ใน Google Sheets
   async function clearAllSession() {
     if (!confirm('ต้องการจบกิจกรรมและเคลียร์ข้อความทั้งหมดใช่ไหมคะ? (ข้อมูลจะถูกเก็บไว้ในชีต Archive)')) return;
 
@@ -231,12 +522,12 @@
     clearBtn.disabled = true;
     clearBtn.textContent = 'กำลังเคลียร์...';
 
-    // 1. สั่ง Burst ทุก Bubble บนหน้าจอพร้อมกัน
+    // เล่นเสียง Pop และสั่ง Burst ทุก Bubble บนหน้าจอพร้อมกัน
+    playBubblePopSFX();
     const bubbles = document.querySelectorAll('.bubble');
     bubbles.forEach(b => b.classList.add('burst'));
 
     try {
-      // 2. ส่งคำสั่งไปย้ายข้อมูลลง Archive ใน Google Sheets
       await fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
@@ -259,7 +550,6 @@
     }
   }
 
-  // เริ่มทำงานทันทีและเช็กข้อความใหม่ทุก 3 วินาที
   fetchMessages();
   setInterval(fetchMessages, 3000);
 </script>
