@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Class Reflection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body {
+      margin: 0; padding: 20px;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px 24px;
+      border-radius: 24px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+      width: 100%; max-width: 450px;
+    }
+    h2 {
+      color: #1e3a8a; font-size: 1.25rem; line-height: 1.5;
+      margin-top: 0; margin-bottom: 12px;
+    }
+    .note {
+      background: #eff6ff; color: #3b82f6;
+      padding: 10px 14px; border-radius: 12px;
+      font-size: 0.85rem; margin-bottom: 20px; line-height: 1.4;
+    }
+    textarea {
+      width: 100%; height: 130px;
+      padding: 14px; border-radius: 16px;
+      border: 2px solid #cbd5e1; font-size: 1rem;
+      resize: none; outline: none; transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: #3b82f6; }
+    textarea::placeholder { color: #94a3b8; font-size: 0.9rem; }
+    .counter {
+      text-align: right; font-size: 0.85rem;
+      color: #64748b; margin-top: 6px; margin-bottom: 20px;
+    }
+    button {
+      width: 100%; padding: 14px;
+      background: #2563eb; color: white;
+      border: none; border-radius: 14px;
+      font-size: 1.05rem; font-weight: 500;
+      cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .success-msg {
+      display: none; text-align: center; padding: 20px 0;
+    }
+    .success-msg h3 { color: #059669; margin-bottom: 8px; }
+    .again-btn {
+      background: #e2e8f0; color: #334155; margin-top: 15px; font-size: 0.9rem; padding: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div id="formSection">
+    <h2>"เมื่อต้องดูแลผู้โดยสารสูงอายุ...<br>ความรู้สึกหรือภาพแรกที่แวบเข้ามาในหัวของคุณคืออะไร?"</h2>
+    <div class="note">
+      💡 พิมพ์ข้อความแสดงความคิดหรือความรู้สึกสั้น ๆ ไม่ต้องเปิดเผยตัวตน และให้แสดงความรู้สึกได้อย่างอิสระ
+    </div>
+    <textarea id="msgInput" maxlength="100" placeholder="เช่น กลัวท่านหกล้ม รำคาญที่ต้องพูดซ้ำหลายรอบ หรือ รู้สึกเหมือนดูแลคุณตาคุณยายของตัวเอง"></textarea>
+    <div class="counter"><span id="charCount">0</span>/100</div>
+    <button id="submitBtn" onclick="sendMessage()">ส่งข้อความขึ้นหน้าจอ ☁️</button>
+  </div>
+
+  <div id="successSection" class="success-msg">
+    <div style="font-size: 3rem;">🎈</div>
+    <h3>ส่งข้อความเรียบร้อยแล้ว!</h3>
+    <p style="color: #475569; font-size: 0.95rem;">ลองมองขึ้นไปบนหน้าจอใหญ่ ข้อความของคุณกำลังลอยขึ้นไปแล้วค่ะ</p>
+    <button class="again-btn" onclick="resetForm()">ส่งอีกหนึ่งความรู้สึก</button>
+  </div>
+</div>
+
+<script>
+  // *** นำ Web App URL มาวางตรงนี้ ***
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGx411MMWrNZNxcwxnd-IPEt6Az133msbh5_d50afegz5s8OFnyZCd6mlWacdQ64br/exec';
+
+  const msgInput = document.getElementById('msgInput');
+  const charCount = document.getElementById('charCount');
+  const submitBtn = document.getElementById('submitBtn');
+
+  msgInput.addEventListener('input', () => {
+    const len = msgInput.value.length;
+    charCount.textContent = len;
+    charCount.style.color = len >= 90 ? '#ef4444' : '#64748b';
+  });
+
+  async function sendMessage() {
+    const text = msgInput.value.trim();
+    if (!text) {
+      alert('กรุณาพิมพ์ข้อความก่อนกดส่งนะคะ');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'กำลังส่งขึ้นท้องฟ้า...';
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors', // เลี่ยงปัญหา CORS ของ Apps Script
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit', text: text })
+      });
+
+      document.getElementById('formSection').style.display = 'none';
+      document.getElementById('successSection').style.display = 'block';
+    } catch (error) {
+      alert('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'ส่งข้อความขึ้นหน้าจอ ☁️';
+    }
+  }
+
+  function resetForm() {
+    msgInput.value = '';
+    charCount.textContent = '0';
+    document.getElementById('formSection').style.display = 'block';
+    document.getElementById('successSection').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>

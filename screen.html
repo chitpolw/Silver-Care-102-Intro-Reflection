@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reflection Sky Screen</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 65%, #e0f2fe 100%);
+    }
+
+    /* ตกแต่งก้อนเมฆพื้นหลัง */
+    .cloud {
+      position: absolute; background: rgba(255, 255, 255, 0.5);
+      border-radius: 50px; pointer-events: none; z-index: 1;
+    }
+    .cloud::after, .cloud::before {
+      content: ''; position: absolute; background: inherit; border-radius: 50%;
+    }
+    .c1 { width: 200px; height: 60px; top: 12%; left: -200px; animation: drift 45s linear infinite; }
+    .c1::before { width: 90px; height: 90px; top: -45px; left: 30px; }
+    .c1::after { width: 70px; height: 70px; top: -30px; left: 100px; }
+
+    .c2 { width: 260px; height: 75px; top: 35%; left: -260px; animation: drift 60s linear infinite 15s; }
+    .c2::before { width: 110px; height: 110px; top: -55px; left: 40px; }
+    .c2::after { width: 85px; height: 85px; top: -35px; left: 130px; }
+
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 300px)); }
+    }
+
+    /* พื้นที่แสดง Bubble */
+    #skyContainer {
+      position: relative; width: 100%; height: 100%;
+      padding: 25px 35px 90px 35px;
+      display: flex; flex-wrap: wrap;
+      align-content: flex-start; /* เรียงจากบนสุดลงมา */
+      justify-content: center;
+      gap: 18px;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    /* Thought Bubble */
+    .bubble {
+      position: relative;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      border: 2px solid #ffffff;
+      box-shadow: 0 10px 25px rgba(14, 116, 144, 0.15), inset 0 -4px 10px rgba(186, 230, 253, 0.6);
+      border-radius: 30px;
+      padding: 16px 24px;
+      max-width: 280px;
+      min-width: 140px;
+      color: #0f172a;
+      font-size: 1.15rem;
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: center;
+      cursor: pointer;
+      animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards, bobbing 4s ease-in-out infinite;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    /* หางของ Thought Bubble */
+    .bubble::before {
+      content: ''; position: absolute; bottom: -10px; left: 28px;
+      width: 14px; height: 14px; background: rgba(255, 255, 255, 0.92);
+      border-radius: 50%; box-shadow: 0 4px 8px rgba(14, 116, 144, 0.1);
+    }
+    .bubble::after {
+      content: ''; position: absolute; bottom: -18px; left: 20px;
+      width: 8px; height: 8px; background: rgba(255, 255, 255, 0.92);
+      border-radius: 50%;
+    }
+
+    .bubble:hover {
+      transform: scale(1.06) !important;
+      box-shadow: 0 14px 30px rgba(14, 116, 144, 0.25);
+      background: #ffffff;
+    }
+
+    /* แอนิเมชันตอนลอยขึ้นมาจากด้านล่าง */
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(80vh) scale(0.5); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* แอนิเมชันลอยดุ๊กดิ๊กเบาๆ บนฟ้า */
+    @keyframes bobbing {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -6px; }
+    }
+
+    /* แอนิเมชันตอนกด Burst */
+    .burst {
+      animation: popBurst 0.35s ease-out forwards !important;
+      pointer-events: none;
+    }
+    @keyframes popBurst {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.7; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    /* แผงปุ่มควบคุมของวิทยากร */
+    .controls {
+      position: fixed; bottom: 20px; right: 25px;
+      display: flex; gap: 12px; z-index: 50;
+    }
+    .ctrl-btn {
+      padding: 10px 18px; border: none; border-radius: 50px;
+      font-size: 0.95rem; font-weight: 500; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn-recall {
+      background: #ffffff; color: #0284c7;
+    }
+    .btn-recall:hover { background: #f0f9ff; transform: translateY(-2px); }
+
+    .btn-clear {
+      background: #ef4444; color: white;
+    }
+    .btn-clear:hover { background: #dc2626; transform: translateY(-2px); }
+    .btn-clear:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    /* หัวข้อด้านบนจางๆ */
+    .header-prompt {
+      position: fixed; top: 12px; left: 25px;
+      background: rgba(255,255,255,0.65); padding: 6px 16px;
+      border-radius: 20px; font-size: 0.9rem; color: #0369a1;
+      z-index: 20; backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+
+  <div class="header-prompt">💭 "เมื่อต้องดูแลผู้โดยสารสูงอายุ... ความรู้สึกหรือภาพแรกที่แวบเข้ามาคืออะไร?"</div>
+
+  <div id="skyContainer"></div>
+
+  <div class="controls">
+    <button class="ctrl-btn btn-recall" onclick="recallBubbles()">🔄 Recall Bubbles</button>
+    <button id="clearBtn" class="ctrl-btn btn-clear" onclick="clearAllSession()">💥 Clear & Archive</button>
+  </div>
+
+<script>
+  // *** นำ Web App URL มาวางตรงนี้ ***
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGx411MMWrNZNxcwxnd-IPEt6Az133msbh5_d50afegz5s8OFnyZCd6mlWacdQ64br/exec';
+
+  const skyContainer = document.getElementById('skyContainer');
+  let renderedIds = new Set(); // เก็บ ID ที่แสดงไปแล้ว
+  let poppedIds = new Set();   // เก็บ ID ที่วิทยากรกดแตกไปแล้ว (เผื่อกด Recall)
+  let allMessages = [];        // เก็บข้อมูลทั้งหมดในรอบปัจจุบัน
+
+  // ดึงข้อมูลจาก Google Sheets ทุกๆ 3 วินาที
+  async function fetchMessages() {
+    try {
+      const response = await fetch(`${SCRIPT_URL}?action=get`);
+      const result = await response.json();
+      
+      if (result.status === 'success') {
+        allMessages = result.data;
+        renderNewBubbles();
+      }
+    } catch (error) {
+      console.error('Fetch error:', error);
+    }
+  }
+
+  function renderNewBubbles() {
+    allMessages.forEach(msg => {
+      // ถ้ายังไม่เคยสร้าง และไม่ได้อยู่ในลิสต์ที่ถูกกดแตกไปแล้ว
+      if (!renderedIds.has(msg.id) && !poppedIds.has(msg.id)) {
+        createBubbleElement(msg);
+        renderedIds.add(msg.id);
+      }
+    });
+  }
+
+  function createBubbleElement(msg) {
+    const div = document.createElement('div');
+    div.className = 'bubble';
+    div.id = `bubble-${msg.id}`;
+    div.textContent = msg.text;
+    
+    // สุ่มระยะเยื้องซ้ายขวาและจังหวะลอยนิดหน่อยให้ดูเป็นธรรมชาติไม่แข็งทื่อ
+    const randomRotate = (Math.random() * 4 - 2).toFixed(1);
+    const randomDelay = (Math.random() * 2).toFixed(1);
+    div.style.transform = `rotate(${randomRotate}deg)`;
+    div.style.animationDelay = `0s, ${randomDelay}s`;
+
+    // คลิก 1 ครั้งเพื่อให้ Burst and gone
+    div.onclick = () => {
+      popBubble(msg.id, div);
+    };
+
+    skyContainer.appendChild(div);
+  }
+
+  function popBubble(id, element) {
+    poppedIds.add(id);
+    renderedIds.delete(id);
+    element.classList.add('burst');
+    setTimeout(() => {
+      if (element.parentNode) element.remove();
+    }, 350);
+  }
+
+  // ปุ่มเรียก Bubbles ที่กดแตกไปทั้งหมดกลับมา
+  function recallBubbles() {
+    if (poppedIds.size === 0) return;
+    poppedIds.clear();
+    renderNewBubbles();
+  }
+
+  // ปุ่มจบกิจกรรม: Burst ทั้งหมด + ย้ายข้อมูลไป Archive ใน Google Sheets
+  async function clearAllSession() {
+    if (!confirm('ต้องการจบกิจกรรมและเคลียร์ข้อความทั้งหมดใช่ไหมคะ? (ข้อมูลจะถูกเก็บไว้ในชีต Archive)')) return;
+
+    const clearBtn = document.getElementById('clearBtn');
+    clearBtn.disabled = true;
+    clearBtn.textContent = 'กำลังเคลียร์...';
+
+    // 1. สั่ง Burst ทุก Bubble บนหน้าจอพร้อมกัน
+    const bubbles = document.querySelectorAll('.bubble');
+    bubbles.forEach(b => b.classList.add('burst'));
+
+    try {
+      // 2. ส่งคำสั่งไปย้ายข้อมูลลง Archive ใน Google Sheets
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear' })
+      });
+
+      setTimeout(() => {
+        skyContainer.innerHTML = '';
+        renderedIds.clear();
+        poppedIds.clear();
+        allMessages = [];
+      }, 400);
+
+    } catch (error) {
+      alert('เกิดข้อผิดพลาดในการเคลียร์ข้อมูล');
+    } finally {
+      clearBtn.disabled = false;
+      clearBtn.textContent = '💥 Clear & Archive';
+    }
+  }
+
+  // เริ่มทำงานทันทีและเช็กข้อความใหม่ทุก 3 วินาที
+  fetchMessages();
+  setInterval(fetchMessages, 3000);
+</script>
+
+</body>
+</html>
