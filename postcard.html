@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Silver Care 102 - Commitment Postcard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
     body {
@@ -155,6 +157,9 @@
   </div>
 </div>
 
+<!-- ตัวช่วยบังคับโหลดฟอนต์ Mali ล่วงหน้า -->
+<div style="font-family: 'Mali'; font-weight: 600; opacity: 0; position: absolute; pointer-events: none;">โหลดฟอนต์</div>
+
 <canvas id="cardCanvas" width="1080" height="1350" style="display:none;"></canvas>
 
 <script>
@@ -178,7 +183,6 @@
     selectedTemplate = el.getAttribute('data-tpl');
   }
 
-  // ฟังก์ชันตัดคำอัจฉริยะ: ตัดตามคำก่อน แต่ถ้าคำไหนยาวเกินกรอบ (เช่น พิมพ์ๆๆๆ ติดกัน) จะซอยย่อยระดับตัวอักษรให้ทันที
   function wrapThaiTextSafe(ctx, text, maxWidth) {
     const lines = [];
     const paragraphs = text.split('\n');
@@ -191,7 +195,6 @@
         ? Array.from(segmenter.segment(p)).map(s => s.segment)
         : p.split('');
 
-      // แตกคำที่ยาวเกิน maxWidth ออกเป็นตัวอักษรย่อย (ใช้ Array.from เพื่อไม่ให้สระ/วรรณยุกต์ไทยขาดออกจากพยัญชนะ)
       const tokens = [];
       rawWords.forEach(w => {
         if (ctx.measureText(w).width > maxWidth) {
@@ -219,7 +222,12 @@
   }
 
   async function generatePostcardCanvas(name, dept, message, tplFile) {
-    await document.fonts.ready;
+    // บังคับโหลดฟอนต์ Mali และ Prompt ให้พร้อมก่อนวาดลง Canvas
+    await Promise.all([
+      document.fonts.load('600 48px "Mali"'),
+      document.fonts.load('500 28px "Prompt"'),
+      document.fonts.ready
+    ]);
 
     return new Promise((resolve) => {
       const img = new Image();
@@ -229,61 +237,70 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, 1080, 1350);
 
-        // 1. วาดพื้นหลัง
+        // 1. วาดพื้นหลังเทมเพลต
         ctx.drawImage(img, 0, 0, 1080, 1350);
 
-        // 2. วาดประโยคตั้งต้น
+        // พิกัดกรอบสีดำที่พี่เต๋ากำหนด: X = 108..972 (กว้าง 864), Y = 437..1140 (สูง 703)
+        const BOX_X_CENTER = 540;
+        const BOX_MAX_WIDTH = 830; // เผื่อขอบซ้ายขวาในกล่องสีดำข้างละ 17px
+        const BOX_TOP = 445;
+        const BOX_BOTTOM = 1130;
+
+        // 2. ส่วนหัวในกรอบ (Y: 455 - 525)
         ctx.textAlign = 'center';
         ctx.fillStyle = '#64748b';
-        ctx.font = '500 28px "Prompt", sans-serif';
-        ctx.fillText('“หลังจากคลาส Silver Care Service 102', 540, 345);
-        ctx.fillText('หนึ่งสิ่งที่ฉันตั้งใจจะทำต่างไปจากเดิม เมื่อดูแลผู้โดยสารสูงอายุ คือ...”', 540, 385);
+        ctx.font = '500 25px "Prompt", sans-serif';
+        ctx.fillText('“หลังจากคลาส Silver Care Service 102', BOX_X_CENTER, 472);
+        ctx.fillText('หนึ่งสิ่งที่ฉันตั้งใจจะทำต่างไปจากเดิม เมื่อดูแลผู้โดยสารสูงอายุ คือ...”', BOX_X_CENTER, 506);
 
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(320, 415);
-        ctx.lineTo(760, 415);
+        ctx.moveTo(300, 528);
+        ctx.lineTo(780, 528);
         ctx.stroke();
 
-        // 3. ระบบ Dynamic Auto-Fit Text (เว้นขอบซ้ายขวาข้างละ 120px -> กว้างสุด 840px)
-        const boxMaxWidth = 840;
-        const boxMaxHeight = 560;
-        const boxCenterY = 735;
+        // 3. พื้นที่ข้อความคำมั่นสัญญาตรงกลางกรอบ (Y: 545 ถึง 1015 -> สูง 470px)
+        const MSG_AREA_TOP = 545;
+        const MSG_AREA_BOTTOM = 1015;
+        const MSG_MAX_HEIGHT = MSG_AREA_BOTTOM - MSG_AREA_TOP; // 470px
+        const MSG_CENTER_Y = (MSG_AREA_TOP + MSG_AREA_BOTTOM) / 2; // 780
 
-        let fontSize = 74;
+        let fontSize = 82; // เริ่มจากขนาดใหญ่เต็มกรอบถ้าข้อความสั้น
         let lines = [];
         let lineHeight = 0;
 
         while (fontSize >= 32) {
-          ctx.font = `600 ${fontSize}px "Mali", cursive, sans-serif`;
-          lineHeight = fontSize * 1.42;
-          lines = wrapThaiTextSafe(ctx, message, boxMaxWidth);
+          ctx.font = `600 ${fontSize}px "Mali", cursive`;
+          lineHeight = fontSize * 1.4;
+          lines = wrapThaiTextSafe(ctx, message, BOX_MAX_WIDTH);
           const totalHeight = lines.length * lineHeight;
-          if (totalHeight <= boxMaxHeight) {
+          // เช็กทั้งความสูงไม่เกินกล่อง และไม่มีบรรทัดไหนกว้างเกินกล่อง
+          const maxLineWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+          if (totalHeight <= MSG_MAX_HEIGHT && maxLineWidth <= BOX_MAX_WIDTH) {
             break;
           }
-          fontSize -= 4;
+          fontSize -= 2;
         }
 
         ctx.fillStyle = '#1e293b';
         const totalTextHeight = lines.length * lineHeight;
-        let startY = boxCenterY - (totalTextHeight / 2) + (fontSize * 0.8);
+        let startY = MSG_CENTER_Y - (totalTextHeight / 2) + (fontSize * 0.78);
 
         lines.forEach(line => {
-          ctx.fillText(line, 540, startY);
+          ctx.fillText(line, BOX_X_CENTER, startY);
           startY += lineHeight;
         });
 
-        // 4. วาดชื่อและแผนกด้านล่าง
+        // 4. ชื่อและแผนกด้านล่างสุดของกรอบสีดำ (Y: 1065 - 1115)
         ctx.fillStyle = '#be123c';
-        ctx.font = '600 36px "Prompt", sans-serif';
-        ctx.fillText(`— ${name} —`, 540, 1115);
+        ctx.font = '600 34px "Prompt", sans-serif';
+        ctx.fillText(`— ${name} —`, BOX_X_CENTER, 1070);
 
         if (dept) {
           ctx.fillStyle = '#475569';
-          ctx.font = '500 28px "Prompt", sans-serif';
-          ctx.fillText(dept, 540, 1160);
+          ctx.font = '500 26px "Prompt", sans-serif';
+          ctx.fillText(dept, BOX_X_CENTER, 1112);
         }
 
         resolve(canvas.toDataURL('image/png'));
