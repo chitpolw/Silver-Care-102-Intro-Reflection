@@ -6,7 +6,7 @@
   <title>Silver Care 102 - Commitment Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Prompt', sans-serif; user-select: none; }
     body, html {
@@ -18,7 +18,7 @@
     .top-bar {
       position: fixed; top: 0; left: 0; right: 0;
       padding: 14px 28px;
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(8px);
       display: flex; justify-content: space-between; align-items: center;
       box-shadow: 0 4px 15px rgba(0,0,0,0.05);
@@ -39,8 +39,8 @@
       width: 100%; height: 100%;
       padding: 85px 28px 85px 28px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
       overflow-y: auto;
       align-content: start;
     }
@@ -63,7 +63,6 @@
       z-index: 10;
     }
 
-    /* กล่องพื้นที่สีดำบนการ์ดใบเล็ก */
     .mini-black-zone {
       position: absolute;
       top: 32.4%;
@@ -118,7 +117,7 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    /* Spotlight Modal (ขยายใหญ่ตรงกลางจอ) */
+    /* Spotlight Modal */
     #spotlightOverlay {
       position: fixed; inset: 0;
       background: rgba(15, 23, 42, 0.65);
@@ -137,7 +136,6 @@
       cursor: pointer;
     }
 
-    /* กล่องพื้นที่สีดำบนการ์ดขยายใหญ่ */
     .spot-black-zone {
       position: absolute;
       top: 32.4%;
@@ -198,9 +196,10 @@
       to { transform: scale(1); opacity: 1; }
     }
 
+    /* แผงปุ่มควบคุมมุมขวาล่าง */
     .controls {
       position: fixed; bottom: 18px; right: 24px;
-      display: flex; gap: 12px; z-index: 50;
+      display: flex; gap: 10px; z-index: 50;
     }
     .ctrl-btn {
       padding: 10px 18px; border: none; border-radius: 50px;
@@ -214,6 +213,12 @@
     .btn-music.playing {
       background: #0ea5e9; color: white; border-color: #0284c7;
     }
+    .btn-collage {
+      background: #10b981; color: white;
+    }
+    .btn-collage:hover { background: #059669; transform: translateY(-2px); }
+    .btn-collage:disabled { background: #94a3b8; cursor: not-allowed; }
+
     .btn-clear {
       background: #e11d48; color: white;
     }
@@ -248,8 +253,12 @@
     </div>
   </div>
 
+  <!-- ตัวช่วยบังคับโหลดฟอนต์ Mali ล่วงหน้าสำหรับวาด Collage -->
+  <div style="font-family: 'Mali'; font-weight: 600; opacity: 0; position: absolute; pointer-events: none;">โหลดฟอนต์</div>
+
   <div class="controls">
     <button id="musicBtn" class="ctrl-btn btn-music" onclick="togglePiano()">🎹 Play Piano (Refraction)</button>
+    <button id="collageBtn" class="ctrl-btn btn-collage" onclick="downloadClassCollage()">📸 Save Collage</button>
     <button id="clearBtn" class="ctrl-btn btn-clear" onclick="clearAllCommitments()">💥 Clear & Archive</button>
   </div>
 
@@ -258,6 +267,7 @@
 
   const galleryContainer = document.getElementById('galleryContainer');
   let renderedIds = new Set();
+  let allCardsData = []; // เก็บข้อมูลการ์ดทั้งหมดไว้สร้าง Collage
   let isFirstLoad = true;
   let spotlightTimer = null;
 
@@ -450,6 +460,254 @@
   }
 
   // ==========================================
+  // 📸 CLASS COLLAGE GENERATOR (4K HIGH-RES + BANNER + GRADIENT)
+  // ==========================================
+  function wrapThaiTextSafe(ctx, text, maxWidth) {
+    const lines = [];
+    const paragraphs = text.split('\n');
+    const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter 
+      ? new Intl.Segmenter('th', { granularity: 'word' }) 
+      : null;
+
+    paragraphs.forEach(p => {
+      const rawWords = segmenter 
+        ? Array.from(segmenter.segment(p)).map(s => s.segment)
+        : p.split('');
+
+      const tokens = [];
+      rawWords.forEach(w => {
+        if (ctx.measureText(w).width > maxWidth) {
+          Array.from(w).forEach(ch => tokens.push(ch));
+        } else {
+          tokens.push(w);
+        }
+      });
+
+      let currentLine = '';
+      for (let i = 0; i < tokens.length; i++) {
+        const testLine = currentLine + tokens[i];
+        if (ctx.measureText(testLine).width > maxWidth && currentLine !== '') {
+          lines.push(currentLine.trim());
+          currentLine = tokens[i];
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine.trim() !== '') {
+        lines.push(currentLine.trim());
+      }
+    });
+    return lines;
+  }
+
+  function drawRoundedRect(ctx, x, y, width, height, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  async function downloadClassCollage() {
+    if (allCardsData.length === 0) {
+      alert('ยังไม่มีโปสการ์ดให้บันทึกค่ะ');
+      return;
+    }
+
+    const btn = document.getElementById('collageBtn');
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = `⏳ กำลังรวมภาพ ${allCardsData.length} ใบ...`;
+
+    try {
+      await Promise.all([
+        document.fonts.load('600 48px "Mali"'),
+        document.fonts.load('700 48px "Prompt"'),
+        document.fonts.ready
+      ]);
+
+      // 1. โหลดภาพเทมเพลตทั้ง 5 ลายเตรียมไว้
+      const templateFiles = ['card1.jpg', 'card2.jpg', 'card3.jpg', 'card4.jpg', 'card5.jpg'];
+      const loadedImages = {};
+      await Promise.all(templateFiles.map(file => new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { loadedImages[file] = img; resolve(); };
+        img.onerror = () => resolve();
+        img.src = file;
+      })));
+
+      // 2. คำนวณจำนวนคอลัมน์อัตโนมัติ (รองรับทั้ง 60 คน = 10 คอลัมน์, 30 คน = 6 คอลัมน์)
+      const totalCards = allCardsData.length;
+      let cols = 5;
+      if (totalCards > 40) cols = 10;      // 60 คน -> 10x6 แถว
+      else if (totalCards > 20) cols = 6;  // 30 คน -> 6x5 แถว
+      else if (totalCards > 12) cols = 5;
+      else if (totalCards > 6) cols = 4;
+      else cols = Math.max(2, totalCards);
+
+      const rows = Math.ceil(totalCards / cols);
+
+      // 3. ตั้งค่าขนาดผืนผ้าใบความละเอียดสูง (4800px กว้าง)
+      const canvasWidth = 4800;
+      const padding = 140;
+      const gap = 48;
+      const bannerHeight = 460;
+
+      const cardW = (canvasWidth - (padding * 2) - (gap * (cols - 1))) / cols;
+      const cardH = cardW * 1.25; // สัดส่วน 4:5 (1080x1350)
+      const canvasHeight = bannerHeight + (rows * cardH) + ((rows - 1) * gap) + padding;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasWidth;
+      canvas.height = canvasHeight;
+      const ctx = canvas.getContext('2d');
+
+      // 4. วาดพื้นหลังไล่สี Pastel Gradient อบอุ่น
+      const bgGrad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+      bgGrad.addColorStop(0, '#fdf2f8');    // ชมพูพาสเทลอ่อน
+      bgGrad.addColorStop(0.5, '#fef9c3');  // ครีมอุ่น
+      bgGrad.addColorStop(1, '#e0f2fe');    // ฟ้าพาสเทลละมุน
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      // ตกแต่งวงกลมแสงฟุ้งๆ ด้านหลังให้ดูมีมิติ
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(600, 300, 550, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(canvasWidth - 600, canvasHeight - 400, 700, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. วาดแบนเนอร์หัวข้อคลาสและวันที่ด้านบนสุด
+      const today = new Date();
+      const thaiDate = today.toLocaleDateString('th-TH', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#881337';
+      ctx.font = '700 105px "Prompt", sans-serif';
+      ctx.fillText('Silver Care Service 102 — Commitment Wall', canvasWidth / 2, 185);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '500 56px "Prompt", sans-serif';
+      ctx.fillText('“Driven with empathy, delivered with heart”', canvasWidth / 2, 270);
+
+      // แถบแสดงวันที่และจำนวนผู้เข้าร่วม
+      const pillText = `📅 วันที่อบรม: ${thaiDate}   |   💌 คำมั่นสัญญาทั้งหมด ${totalCards} ใบ`;
+      ctx.font = '600 44px "Prompt", sans-serif';
+      const pillWidth = ctx.measureText(pillText).width + 120;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      drawRoundedRect(ctx, (canvasWidth - pillWidth) / 2, 315, pillWidth, 84, 42);
+      ctx.fill();
+
+      ctx.fillStyle = '#be123c';
+      ctx.fillText(pillText, canvasWidth / 2, 372);
+
+      // 6. วาดโปสการ์ดทีละใบลงในตาราง (สเกลพิกัดตามกรอบสีดำ 100%)
+      const scale = cardW / 1080; // อัตราส่วนเทียบกับต้นฉบับ 1080x1350
+
+      allCardsData.forEach((card, idx) => {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        const x = padding + c * (cardW + gap);
+        const y = bannerHeight + r * (cardH + gap);
+
+        ctx.save();
+        // เงาใต้การ์ดแต่ละใบให้ดูลอยเด่น
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+        ctx.shadowBlur = 28 * scale;
+        ctx.shadowOffsetY = 14 * scale;
+
+        // ตัดขอบโค้งมนให้การ์ด
+        drawRoundedRect(ctx, x, y, cardW, cardH, 36 * scale);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.clip();
+
+        // วาดภาพเทมเพลตพื้นหลัง
+        ctx.shadowColor = 'transparent';
+        const bgImg = loadedImages[card.template] || loadedImages['card1.jpg'];
+        if (bgImg) {
+          ctx.drawImage(bgImg, x, y, cardW, cardH);
+        }
+
+        // พิกัดกรอบสีดำสเกลตามขนาดการ์ดจริง
+        const boxCenterX = x + (540 * scale);
+        const boxMaxWidth = 830 * scale;
+        const msgAreaTop = y + (455 * scale);
+        const msgAreaBottom = y + (1020 * scale);
+        const msgMaxHeight = msgAreaBottom - msgAreaTop;
+        const msgCenterY = (msgAreaTop + msgAreaBottom) / 2;
+
+        // คำนวณ Auto-Fit Text
+        let fontSize = 80 * scale;
+        const minFont = 28 * scale;
+        let lines = [];
+        let lineHeight = 0;
+
+        while (fontSize >= minFont) {
+          ctx.font = `600 ${fontSize}px "Mali", cursive`;
+          lineHeight = fontSize * 1.38;
+          lines = wrapThaiTextSafe(ctx, card.message, boxMaxWidth);
+          const totalH = lines.length * lineHeight;
+          const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width));
+          if (totalH <= msgMaxHeight && maxLineW <= boxMaxWidth) {
+            break;
+          }
+          fontSize -= (2 * scale);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1e293b';
+        const totalTextHeight = lines.length * lineHeight;
+        let startY = msgCenterY - (totalTextHeight / 2) + (fontSize * 0.78);
+
+        lines.forEach(line => {
+          ctx.fillText(line, boxCenterX, startY);
+          startY += lineHeight;
+        });
+
+        // วาดชื่อและแผนกด้านล่างกรอบสีดำ
+        ctx.fillStyle = '#be123c';
+        ctx.font = `600 ${34 * scale}px "Prompt", sans-serif`;
+        ctx.fillText(`— ${card.name} —`, boxCenterX, y + (1075 * scale));
+
+        if (card.department) {
+          ctx.fillStyle = '#475569';
+          ctx.font = `500 ${26 * scale}px "Prompt", sans-serif`;
+          ctx.fillText(card.department, boxCenterX, y + (1116 * scale));
+        }
+
+        ctx.restore();
+      });
+
+      // 7. สั่งดาวน์โหลดเป็นไฟล์ PNG ความละเอียดสูง
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      const dateSlug = today.toISOString().slice(0, 10);
+      link.download = `SilverCare102-Collage-${dateSlug}-${totalCards}cards.png`;
+      link.href = dataUrl;
+      link.click();
+
+    } catch (err) {
+      console.error(err);
+      alert('เกิดข้อผิดพลาดในการสร้างภาพ Collage ค่ะ');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  }
+
+  // ==========================================
   // 💌 ระบบดึงข้อมูลและแสดงผล POSTCARD
   // ==========================================
   async function fetchCommitments() {
@@ -458,6 +716,7 @@
       const result = await res.json();
       if (result.status === 'success') {
         const cards = result.data;
+        allCardsData = cards;
         document.getElementById('cardCount').textContent = cards.length;
         renderCards(cards);
       }
@@ -508,7 +767,6 @@
     div.onclick = () => showSpotlight(card, false);
     galleryContainer.prepend(div);
 
-    // คำนวณขนาดตัวอักษรให้เต็มพื้นที่กรอบสีดำพอดีเป๊ะ
     requestAnimationFrame(() => {
       fitTextToContainer(msgDiv, msgWrap, 32, 10);
     });
@@ -528,7 +786,6 @@
 
     overlay.style.display = 'flex';
 
-    // ขยายฟอนต์ให้เต็มกรอบสีดำของการ์ดขยายใหญ่
     requestAnimationFrame(() => {
       fitTextToContainer(spotMsg, spotMsgWrap, 42, 14);
     });
@@ -545,7 +802,6 @@
     document.getElementById('spotlightOverlay').style.display = 'none';
   }
 
-  // ปรับขนาดตัวอักษรใหม่ทั้งหมดถ้ามีการย่อ/ขยายหน้าต่างจอใหญ่
   window.addEventListener('resize', () => {
     document.querySelectorAll('.mini-card').forEach(cardEl => {
       const wrap = cardEl.querySelector('.mini-msg-wrap');
@@ -571,6 +827,7 @@
 
       galleryContainer.innerHTML = '';
       renderedIds.clear();
+      allCardsData = [];
       document.getElementById('cardCount').textContent = '0';
     } catch (err) {
       alert('เกิดข้อผิดพลาดในการเคลียร์ข้อมูล');
