@@ -33,7 +33,6 @@
       display: block; font-size: 0.88rem; font-weight: 500; color: #475569;
       margin-bottom: 6px;
     }
-    /* แถบเลือกเทมเพลต 5 แบบ */
     .template-selector {
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
       margin-bottom: 18px;
@@ -87,7 +86,6 @@
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
 
-    /* หน้าแสดงผลลัพธ์และดาวน์โหลดภาพ */
     #resultSection { display: none; text-align: center; }
     #finalCardImg {
       width: 100%; max-width: 340px; border-radius: 16px;
@@ -111,7 +109,6 @@
 <body>
 
 <div class="container">
-  <!-- ส่วนกรอกข้อมูล -->
   <div id="formSection">
     <div class="badge">Silver Care Service 102</div>
     <h2>💌 เขียนโปสการ์ดคำมั่นสัญญาของคุณ</h2>
@@ -146,7 +143,6 @@
     <button id="submitBtn" class="btn-primary" onclick="submitPostcard()">ส่งโปสการ์ดขึ้นหน้าจอใหญ่ ✨</button>
   </div>
 
-  <!-- ส่วนแสดงการ์ดสำเร็จรูปพร้อมปุ่ม Save -->
   <div id="resultSection">
     <div class="badge" style="background:#dcfce7; color:#166534;">ส่งขึ้นหน้าจอใหญ่เรียบร้อยแล้ว!</div>
     <h2 style="margin-bottom: 4px;">โปสการ์ดคำมั่นสัญญาของคุณ</h2>
@@ -159,7 +155,6 @@
   </div>
 </div>
 
-<!-- Canvas ซ่อนไว้สำหรับวาดรูปความละเอียดสูง 1080x1350 -->
 <canvas id="cardCanvas" width="1080" height="1350" style="display:none;"></canvas>
 
 <script>
@@ -183,8 +178,8 @@
     selectedTemplate = el.getAttribute('data-tpl');
   }
 
-  // ฟังก์ชันตัดคำภาษาไทยและอังกฤษให้สวยงามไม่ล้นกรอบ
-  function wrapThaiText(ctx, text, maxWidth) {
+  // ฟังก์ชันตัดคำอัจฉริยะ: ตัดตามคำก่อน แต่ถ้าคำไหนยาวเกินกรอบ (เช่น พิมพ์ๆๆๆ ติดกัน) จะซอยย่อยระดับตัวอักษรให้ทันที
+  function wrapThaiTextSafe(ctx, text, maxWidth) {
     const lines = [];
     const paragraphs = text.split('\n');
     const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter 
@@ -192,17 +187,26 @@
       : null;
 
     paragraphs.forEach(p => {
-      let words = segmenter 
+      const rawWords = segmenter 
         ? Array.from(segmenter.segment(p)).map(s => s.segment)
         : p.split('');
-      
+
+      // แตกคำที่ยาวเกิน maxWidth ออกเป็นตัวอักษรย่อย (ใช้ Array.from เพื่อไม่ให้สระ/วรรณยุกต์ไทยขาดออกจากพยัญชนะ)
+      const tokens = [];
+      rawWords.forEach(w => {
+        if (ctx.measureText(w).width > maxWidth) {
+          Array.from(w).forEach(ch => tokens.push(ch));
+        } else {
+          tokens.push(w);
+        }
+      });
+
       let currentLine = '';
-      for (let i = 0; i < words.length; i++) {
-        const testLine = currentLine + words[i];
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > maxWidth && currentLine !== '') {
+      for (let i = 0; i < tokens.length; i++) {
+        const testLine = currentLine + tokens[i];
+        if (ctx.measureText(testLine).width > maxWidth && currentLine !== '') {
           lines.push(currentLine.trim());
-          currentLine = words[i];
+          currentLine = tokens[i];
         } else {
           currentLine = testLine;
         }
@@ -214,9 +218,8 @@
     return lines;
   }
 
-  // วาดข้อความลงบนเทมเพลตพร้อมระบบ Dynamic Auto-Fit Text
   async function generatePostcardCanvas(name, dept, message, tplFile) {
-    await document.fonts.ready; // รอให้ฟอนต์ Mali โหลดเสร็จสมบูรณ์
+    await document.fonts.ready;
 
     return new Promise((resolve) => {
       const img = new Image();
@@ -226,17 +229,16 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, 1080, 1350);
 
-        // 1. วาดภาพพื้นหลังเทมเพลต
+        // 1. วาดพื้นหลัง
         ctx.drawImage(img, 0, 0, 1080, 1350);
 
-        // 2. วาดประโยคตั้งต้นด้านบนของพื้นที่ว่าง (70% ตรงกลาง)
+        // 2. วาดประโยคตั้งต้น
         ctx.textAlign = 'center';
         ctx.fillStyle = '#64748b';
         ctx.font = '500 28px "Prompt", sans-serif';
         ctx.fillText('“หลังจากคลาส Silver Care Service 102', 540, 345);
         ctx.fillText('หนึ่งสิ่งที่ฉันตั้งใจจะทำต่างไปจากเดิม เมื่อดูแลผู้โดยสารสูงอายุ คือ...”', 540, 385);
 
-        // เส้นคั่นบางๆ
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -244,19 +246,19 @@
         ctx.lineTo(760, 415);
         ctx.stroke();
 
-        // 3. ระบบ Dynamic Auto-Fit Text สำหรับข้อความคำมั่นสัญญา (พื้นที่ Y: 445 ถึง 1045 = สูง 600px)
-        const boxMaxWidth = 860;
+        // 3. ระบบ Dynamic Auto-Fit Text (เว้นขอบซ้ายขวาข้างละ 120px -> กว้างสุด 840px)
+        const boxMaxWidth = 840;
         const boxMaxHeight = 560;
         const boxCenterY = 735;
 
-        let fontSize = 76; // เริ่มจากขนาดใหญ่สุดถ้าข้อความสั้น
+        let fontSize = 74;
         let lines = [];
         let lineHeight = 0;
 
-        while (fontSize >= 34) {
+        while (fontSize >= 32) {
           ctx.font = `600 ${fontSize}px "Mali", cursive, sans-serif`;
           lineHeight = fontSize * 1.42;
-          lines = wrapThaiText(ctx, message, boxMaxWidth);
+          lines = wrapThaiTextSafe(ctx, message, boxMaxWidth);
           const totalHeight = lines.length * lineHeight;
           if (totalHeight <= boxMaxHeight) {
             break;
@@ -264,7 +266,6 @@
           fontSize -= 4;
         }
 
-        // วาดข้อความคำมั่นสัญญาตรงกลางกล่อง
         ctx.fillStyle = '#1e293b';
         const totalTextHeight = lines.length * lineHeight;
         let startY = boxCenterY - (totalTextHeight / 2) + (fontSize * 0.8);
@@ -274,7 +275,7 @@
           startY += lineHeight;
         });
 
-        // 4. วาดชื่อและแผนกด้านล่าง (เหนือขอบศิลปะล่าง 10%)
+        // 4. วาดชื่อและแผนกด้านล่าง
         ctx.fillStyle = '#be123c';
         ctx.font = '600 36px "Prompt", sans-serif';
         ctx.fillText(`— ${name} —`, 540, 1115);
@@ -306,11 +307,9 @@
     btn.textContent = 'กำลังสร้างโปสการ์ด... ✨';
 
     try {
-      // 1. วาดรูปโปสการ์ดพร้อมข้อความลง Canvas
       generatedDataUrl = await generatePostcardCanvas(name, dept, message, selectedTemplate);
       document.getElementById('finalCardImg').src = generatedDataUrl;
 
-      // 2. ส่งข้อมูลขึ้น Google Sheets & จอใหญ่
       await fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
