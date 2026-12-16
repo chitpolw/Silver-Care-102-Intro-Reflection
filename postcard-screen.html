@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silver Care 102 - Commitment Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: linear-gradient(135deg, #fdf2f8 0%, #fef3c7 50%, #e0f2fe 100%);
+    }
+
+    /* แถบหัวข้อด้านบน */
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      padding: 14px 28px;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      z-index: 30;
+    }
+    .title-group h1 {
+      margin: 0; font-size: 1.25rem; color: #881337;
+    }
+    .title-group p {
+      margin: 2px 0 0 0; font-size: 0.88rem; color: #475569;
+    }
+    .count-badge {
+      background: #ffe4e6; color: #be123c;
+      padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 0.95rem;
+    }
+
+    /* พื้นที่แกลเลอรีโปสการ์ด */
+    #galleryContainer {
+      width: 100%; height: 100%;
+      padding: 85px 28px 85px 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 20px;
+      overflow-y: auto;
+      align-content: start;
+    }
+
+    /* การ์ดแต่ละใบในแกลเลอรี */
+    .mini-card {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 16px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      cursor: pointer;
+      transition: transform 0.25s, box-shadow 0.25s;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 18% 12px 12% 12px;
+      text-align: center;
+      animation: cardPopIn 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mini-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.18);
+      z-index: 10;
+    }
+    .mini-msg {
+      font-family: 'Mali', cursive, sans-serif;
+      font-weight: 600; color: #1e293b;
+      line-height: 1.35;
+      display: flex; align-items: center; justify-content: center;
+      flex-grow: 1; padding: 6px;
+      overflow: hidden;
+    }
+    .mini-author {
+      font-size: 0.82rem; font-weight: 600; color: #be123c;
+      background: rgba(255,255,255,0.75);
+      padding: 3px 10px; border-radius: 12px;
+      margin: 0 auto; max-width: 90%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    @keyframes cardPopIn {
+      0% { opacity: 0; transform: scale(0.6) translateY(30px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Spotlight Modal (โชว์การ์ดใบใหม่หรือใบที่วิทยากรคลิกอ่าน) */
+    #spotlightOverlay {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100; padding: 20px;
+    }
+    .spotlight-card {
+      width: 100%; max-width: 440px;
+      aspect-ratio: 4 / 5;
+      border-radius: 24px;
+      background-size: cover; background-position: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20% 28px 12% 28px;
+      text-align: center;
+      animation: zoomSpotlight 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .spot-prompt {
+      font-size: 0.82rem; color: #64748b; margin-bottom: 6px;
+    }
+    .spot-msg {
+      font-family: 'Mali', cursive, sans-serif;
+      font-weight: 700; color: #0f172a;
+      line-height: 1.45;
+      display: flex; align-items: center; justify-content: center;
+      flex-grow: 1;
+    }
+    .spot-author {
+      font-size: 1.1rem; font-weight: 600; color: #be123c;
+    }
+    .spot-dept {
+      font-size: 0.9rem; color: #475569; margin-top: 2px;
+    }
+
+    @keyframes zoomSpotlight {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* แผงปุ่มควบคุมมุมขวาล่าง */
+    .controls {
+      position: fixed; bottom: 18px; right: 24px;
+      display: flex; gap: 12px; z-index: 50;
+    }
+    .ctrl-btn {
+      padding: 10px 18px; border: none; border-radius: 50px;
+      font-size: 0.92rem; font-weight: 500; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn-music {
+      background: #fef08a; color: #854d0e; border: 2px solid #fde047;
+    }
+    .btn-music.playing {
+      background: #0ea5e9; color: white; border-color: #0284c7;
+    }
+    .btn-clear {
+      background: #e11d48; color: white;
+    }
+    .btn-clear:hover { background: #be123c; transform: translateY(-2px); }
+    .btn-clear:disabled { background: #94a3b8; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="title-group">
+      <h1>💌 Silver Care Service 102 — Commitment Postcards</h1>
+      <p>“หนึ่งสิ่งที่ฉันตั้งใจจะทำต่างไปจากเดิม เมื่อดูแลผู้โดยสารสูงอายุ คือ...”</p>
+    </div>
+    <div class="count-badge">ส่งแล้ว <span id="cardCount">0</span> ใบ</div>
+  </div>
+
+  <div id="galleryContainer"></div>
+
+  <!-- หน้าต่างขยายโปสการ์ด -->
+  <div id="spotlightOverlay" onclick="closeSpotlight()">
+    <div id="spotlightCard" class="spotlight-card">
+      <div class="spot-prompt">“หนึ่งสิ่งที่ฉันตั้งใจจะทำต่างไปจากเดิม เมื่อดูแลผู้โดยสารสูงอายุ คือ...”</div>
+      <div id="spotMsg" class="spot-msg"></div>
+      <div>
+        <div id="spotAuthor" class="spot-author"></div>
+        <div id="spotDept" class="spot-dept"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="musicBtn" class="ctrl-btn btn-music" onclick="togglePiano()">🎹 Play Piano (Refraction)</button>
+    <button id="clearBtn" class="ctrl-btn btn-clear" onclick="clearAllCommitments()">💥 Clear & Archive</button>
+  </div>
+
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGx411MMWrNZNxcwxnd-IPEt6Az133msbh5_d50afegz5s8OFnyZCd6mlWacdQ64br/exec';
+
+  const galleryContainer = document.getElementById('galleryContainer');
+  let renderedIds = new Set();
+  let isFirstLoad = true;
+  let spotlightTimer = null;
+
+  // ==========================================
+  // 🎹 WEB AUDIO API: "1. REFRACTION" BY REBECCA YANG (42 BARS)
+  // ==========================================
+  let audioCtx = null;
+  let isPlaying = false;
+  let pianoTimer = null;
+  let stepIndex = 0;
+  let reverbNode = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      // จำลองเสียงเหยียบ Pedal (con pedale) ด้วย Delay + Lowpass Filter
+      reverbNode = audioCtx.createDelay();
+      reverbNode.delayTime.value = 0.28;
+      const fb = audioCtx.createGain();
+      fb.gain.value = 0.32;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1400;
+
+      reverbNode.connect(filter);
+      filter.connect(fb);
+      fb.connect(reverbNode);
+      reverbNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function togglePiano() {
+    initAudio();
+    const btn = document.getElementById('musicBtn');
+    if (isPlaying) {
+      isPlaying = false;
+      clearTimeout(pianoTimer);
+      btn.textContent = '🔇 Piano: OFF';
+      btn.classList.remove('playing');
+    } else {
+      isPlaying = true;
+      btn.textContent = '🎹 Playing: Refraction';
+      btn.classList.add('playing');
+      playPianoStep();
+    }
+  }
+
+  // ตารางโน้ตคีย์ Db Major (5 Flats: Bb, Eb, Ab, Db, Gb) + โน้ตติด Natural/Sharp ในเพลง
+  const P = {
+    'R': 0,
+    'Eb2': 77.78, 'Gb2': 92.50, 'Ab2': 103.83, 'Bb2': 116.54, 'Bbb2': 110.00,
+    'Db3': 138.59, 'Eb3': 155.56, 'F3': 174.61, 'Gb3': 185.00, 'Ab3': 207.65, 'Bb3': 233.08, 'Cb4': 246.94,
+    'Db4': 277.18, 'Eb4': 311.13, 'F4': 349.23, 'Gb4': 369.99, 'Ab4': 415.30, 'Bb4': 466.16, 'Bbb4': 440.00, 'Cb5': 493.88,
+    'Db5': 554.37, 'Eb5': 622.25, 'F5': 698.46, 'Gb5': 739.99, 'Ab5': 830.61, 'Bb5': 932.33, 'Db6': 1108.73
+  };
+
+  // ถอดโน้ตเพลง "1. REFRACTION" (42 ห้อง, 4/4, จังหวะเขบ็ต 1 ชั้น = 8 steps ต่อห้อง)
+  function buildRefractionScore() {
+    const score = [];
+    // helper เพิ่มทีละ 1 ห้อง (8 eighth-notes: rh = มือขวา, lh = มือซ้าย)
+    const bar = (rh, lh) => {
+      for (let i = 0; i < 8; i++) {
+        score.push({ r: rh[i] || 'R', l: lh[i] || 'R' });
+      }
+    };
+
+    // Bar 1 - 4 (Theme A - Bbm7 -> GbM7 -> Db -> Ab)
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['Bb4','Db5','Ab4','R','R','R','R','F4'],  ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Bb4','Db5','Eb5','R','R','Ab5','R','Gb5'],['Ab2','Eb3','C4','Ab3','Eb4','C4','Ab3','Eb3']);
+
+    // Bar 5 - 8
+    bar(['F5','R','R','Db5','Eb5','R','Ab5','Gb5'],['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['F5','R','R','Db5','Eb5','R','Db5','Eb5'],['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','Eb5','Db5','Ab5','Gb5','F5','Eb5','Db5'],['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Eb5','R','R','R','Db5','R','R','R'],     ['Ab2','Eb3','Ab3','C4','Eb4','R','R','R']);
+
+    // Bar 9 - 12 (Repeat Theme with richer harmony)
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['Bb4','Db5','Ab4','R','R','R','R','F4'],  ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Bb4','Db5','Eb5','R','R','Ab5','R','Gb5'],['Ab2','Eb3','C4','Ab3','Eb4','C4','Ab3','Eb3']);
+
+    // Bar 13 - 16
+    bar(['Ab5','Gb5','F5','Eb5','Db5','Eb5','F5','Ab5'],['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['Gb5','F5','Eb5','Db5','Eb5','R','F5','R'], ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','Eb5','Db5','Bb4','Ab4','R','R','R'],  ['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Ab4','R','R','R','R','R','R','R'],         ['Ab2','Eb3','Ab3','C4','Eb4','Ab4','R','R']);
+
+    // Bar 17 - 20 (Bridge - Flowing 16th/8th feel)
+    bar(['Db5','Eb5','Db5','Bb4','Db5','Eb5','F5','Ab5'],['Gb2','Db3','Bb3','Db4','Gb3','Db4','Bb3','Db3']);
+    bar(['Gb5','R','F5','R','R','R','Eb5','Db5'],    ['Ab2','Eb3','C4','Eb4','Ab3','Eb4','C4','Eb3']);
+    bar(['Db5','Eb5','Db5','Bb4','Db5','Eb5','F5','Ab5'],['Bb2','F3','Db4','F4','Bb3','F4','Db4','F3']);
+    bar(['Eb5','R','R','Db5','Eb5','R','F5','Eb5'],  ['Eb2','Bb2','Gb3','Bb3','Eb3','Bb3','Gb3','Bb2']);
+
+    // Bar 21 - 24 (Modulation color - Bbb / Gb minor flavor)
+    bar(['Db5','R','Db5','Eb5','F5','Eb5','Db5','F5'],['Bbb2','Gb3','Db4','Gb4','Bbb3','Gb4','Db4','Gb3']);
+    bar(['Gb5','R','F5','Eb5','Db5','Eb5','Db5','Bb4'],['Gb2','Db3','Bbb3','Db4','Gb3','Db4','Bbb3','Db3']);
+    bar(['Ab4','R','R','Eb5','F5','Eb5','Db5','Bb4'], ['Ab2','Eb3','Ab3','C4','Eb4','Ab4','R','R']);
+    bar(['Ab4','R','Db5','Eb5','F5','Gb5','Ab5','Bb5'],['Ab2','Eb3','C4','Eb4','Ab3','Eb4','C4','Eb3']);
+
+    // Bar 25 - 28 (Return to Main Theme)
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['Bb4','Db5','Ab4','R','R','R','R','F4'],  ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Bb4','Db5','Eb5','R','R','Ab5','R','Gb5'],['Ab2','Eb3','C4','Ab3','Eb4','C4','Ab3','Eb3']);
+
+    // Bar 29 - 32
+    bar(['F5','R','R','Db5','Eb5','R','Ab5','Gb5'],['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['F5','R','R','Db5','Eb5','R','Db5','Eb5'],['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','Eb5','Db5','Ab5','Gb5','F5','Eb5','Db5'],['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Eb5','R','R','R','Db5','R','R','R'],     ['Ab2','Eb3','Ab3','C4','Eb4','R','R','R']);
+
+    // Bar 33 - 36
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['Bb4','Db5','Ab4','R','R','R','R','F4'],  ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['F5','R','Db5','Eb5','F5','R','R','Db5'], ['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Bb4','Db5','Eb5','R','R','Ab5','R','Gb5'],['Ab2','Eb3','C4','Ab3','Eb4','C4','Ab3','Eb3']);
+
+    // Bar 37 - 42 (Climax & Peaceful Ending rit...)
+    bar(['Ab5','Gb5','F5','Eb5','Db5','Eb5','Ab5','Gb5'],['Bb2','F3','Db4','Bb3','F3','Db4','Bb3','F3']);
+    bar(['F5','R','Eb5','Db5','Eb5','R','Db5','C5'],    ['Gb2','Db3','Bb3','Gb3','Db4','Bb3','Gb3','Db3']);
+    bar(['Db5','C5','Bb4','Ab4','Gb4','F4','Eb4','Db4'],['Db3','Ab3','F4','Db4','Ab3','F4','Db4','Ab3']);
+    bar(['Eb4','R','R','R','R','R','F4','Gb4'],         ['Ab2','Eb3','Ab3','C4','Eb4','Ab4','R','R']);
+    bar(['F4','Eb4','Db4','Bb3','Ab3','R','R','R'],     ['Gb2','Db3','Bb3','Db4','Gb3','Db4','Bb3','Db3']);
+    bar(['Db4','R','R','R','R','R','R','R'],            ['Db2','Ab2','Db3','F3','Ab3','Db4','R','R']);
+
+    return score;
+  }
+
+  const refractionScore = buildRefractionScore();
+  const EIGHTH_NOTE_SEC = 0.375; // Tempo ~80 BPM (1 ห้อง = 3 วินาที)
+
+  // สังเคราะห์เสียง Soft Felt Piano
+  function playPianoNote(freq, duration, isLeftHand = false) {
+    if (!freq || !audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // ผสม Sine + Triangle ให้ได้โทนเปียโนอุ่นๆ นุ่มนวล
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq, now);
+
+    // Filter ตัดเสียงแหลมแข็งๆ ออก ให้เหมือน Felt Piano
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isLeftHand ? 900 : 1800, now);
+    filter.frequency.exponentialRampToValueAtTime(350, now + duration);
+
+    const gain = audioCtx.createGain();
+    const peakVol = isLeftHand ? 0.065 : 0.11;
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(peakVol, now + 0.02); // Attack นุ่มๆ
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration); // Decay ยาวแบบเหยียบ Pedal
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (reverbNode) gain.connect(reverbNode);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + duration + 0.05);
+    osc2.stop(now + duration + 0.05);
+  }
+
+  function playPianoStep() {
+    if (!isPlaying) return;
+    const notePair = refractionScore[stepIndex];
+
+    if (notePair.r !== 'R') {
+      playPianoNote(P[notePair.r], EIGHTH_NOTE_SEC * 4.5, false);
+    }
+    if (notePair.l !== 'R') {
+      playPianoNote(P[notePair.l], EIGHTH_NOTE_SEC * 3.8, true);
+    }
+
+    stepIndex = (stepIndex + 1) % refractionScore.length;
+    pianoTimer = setTimeout(playPianoStep, EIGHTH_NOTE_SEC * 1000);
+  }
+
+  // เสียง Chime อบอุ่นตอนมีโปสการ์ดใบใหม่เด้งขึ้นมา
+  function playArrivalChime() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    playPianoNote(P['Db5'], 1.2, false);
+    setTimeout(() => playPianoNote(P['F5'], 1.4, false), 140);
+    setTimeout(() => playPianoNote(P['Ab5'], 1.8, false), 280);
+  }
+
+  // ==========================================
+  // 💌 ระบบดึงข้อมูลและแสดงผล POSTCARD
+  // ==========================================
+  async function fetchCommitments() {
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getCommitments`);
+      const result = await res.json();
+      if (result.status === 'success') {
+        const cards = result.data;
+        document.getElementById('cardCount').textContent = cards.length;
+        renderCards(cards);
+      }
+    } catch (err) {
+      console.error('Fetch error:', err);
+    }
+  }
+
+  function getDynamicFontSize(textLen, isSpotlight) {
+    if (isSpotlight) {
+      if (textLen <= 35) return '2.1rem';
+      if (textLen <= 80) return '1.65rem';
+      if (textLen <= 140) return '1.35rem';
+      return '1.15rem';
+    } else {
+      if (textLen <= 35) return '1.25rem';
+      if (textLen <= 80) return '1.02rem';
+      if (textLen <= 140) return '0.88rem';
+      return '0.78rem';
+    }
+  }
+
+  function renderCards(cards) {
+    cards.forEach(card => {
+      if (!renderedIds.has(card.id)) {
+        renderedIds.add(card.id);
+        addCardToGrid(card);
+
+        // ถ้าไม่ใช่การโหลดครั้งแรก ให้เด้ง Spotlight โชว์การ์ดใบใหม่ตรงกลางจอ
+        if (!isFirstLoad) {
+          showSpotlight(card, true);
+          playArrivalChime();
+        }
+      }
+    });
+    isFirstLoad = false;
+  }
+
+  function addCardToGrid(card) {
+    const div = document.createElement('div');
+    div.className = 'mini-card';
+    div.style.backgroundImage = `url('${card.template || 'card1.jpg'}')`;
+
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'mini-msg';
+    msgDiv.style.fontSize = getDynamicFontSize(card.message.length, false);
+    msgDiv.textContent = card.message;
+
+    const authorDiv = document.createElement('div');
+    authorDiv.className = 'mini-author';
+    authorDiv.textContent = `${card.name} (${card.department})`;
+
+    div.appendChild(msgDiv);
+    div.appendChild(authorDiv);
+
+    // คลิกที่การ์ดเพื่อขยายอ่านใหญ่
+    div.onclick = () => showSpotlight(card, false);
+
+    // เอาการ์ดใหม่ไว้ด้านบนสุดของแกลเลอรี
+    galleryContainer.prepend(div);
+  }
+
+  function showSpotlight(card, autoClose) {
+    clearTimeout(spotlightTimer);
+    const overlay = document.getElementById('spotlightOverlay');
+    const spotCard = document.getElementById('spotlightCard');
+    const spotMsg = document.getElementById('spotMsg');
+
+    spotCard.style.backgroundImage = `url('${card.template || 'card1.jpg'}')`;
+    spotMsg.style.fontSize = getDynamicFontSize(card.message.length, true);
+    spotMsg.textContent = card.message;
+    document.getElementById('spotAuthor').textContent = `— ${card.name} —`;
+    document.getElementById('spotDept').textContent = card.department;
+
+    overlay.style.display = 'flex';
+
+    if (autoClose) {
+      spotlightTimer = setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 3800);
+    }
+  }
+
+  function closeSpotlight() {
+    clearTimeout(spotlightTimer);
+    document.getElementById('spotlightOverlay').style.display = 'none';
+  }
+
+  async function clearAllCommitments() {
+    if (!confirm('ต้องการจบกิจกรรมและเคลียร์โปสการ์ดทั้งหมดใช่ไหมคะ? (ข้อมูลจะถูกย้ายไปเก็บในชีต Commitments_Archive)')) return;
+
+    const btn = document.getElementById('clearBtn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังเคลียร์...';
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clearCommitments' })
+      });
+
+      galleryContainer.innerHTML = '';
+      renderedIds.clear();
+      document.getElementById('cardCount').textContent = '0';
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเคลียร์ข้อมูล');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '💥 Clear & Archive';
+    }
+  }
+
+  fetchCommitments();
+  setInterval(fetchCommitments, 3000);
+</script>
+
+</body>
+</html>
